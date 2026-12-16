@@ -1,0 +1,20 @@
+[project]
+name = "ray-tune-k8s"
+version = "0.1.0"
+description = "Ray Tune で LightGBM のハイパーパラメータを並列チューニングし、逐次・1ノード並列・マルチノード分散を比較する"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # GKE 上のコンテナ（rayproject/ray:2.61.0-py312-cpu）と同じバージョンにそろえる
+    "ray[default,tune]==2.61.0",
+    "lightgbm==4.7.0",
+    "scikit-learn>=1.7",
+    "numpy>=2",
+    "pandas>=2.2",
+]
+
+[dependency-groups]
+# 比較グラフを作るときだけ使う
+plot = ["matplotlib>=3.10"]
+
+[tool.uv]
+package = false

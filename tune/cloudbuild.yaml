@@ -1,0 +1,10 @@
+# イメージのビルド設定。gcloud builds submit --config cloudbuild.yaml で使う。
+# ビルド用のサービスアカウントを指定するときは、ログの保存先の指定が必要になる。
+# ここではログを Cloud Logging にだけ送り、ログ用の GCS バケットを使わないようにしている
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGE}", "."]
+images:
+  - "${_IMAGE}"
+options:
+  logging: CLOUD_LOGGING_ONLY

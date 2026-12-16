@@ -1,0 +1,5 @@
+# gcloud builds submit でアップロードするのは、イメージに必要なファイルだけ
+*
+!Dockerfile
+!.dockerignore
+!tune_lgbm.py

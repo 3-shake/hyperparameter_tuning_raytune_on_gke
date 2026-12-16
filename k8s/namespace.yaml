@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ray-tune
+---
+# Ray の Pod が使うサービスアカウント。
+# Terraform（iam.tf）で、この SA に結果保存用バケットへの書き込み権限を Workload Identity で付けている
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ray-tune
+  namespace: ray-tune

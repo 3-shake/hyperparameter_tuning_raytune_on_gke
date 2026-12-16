@@ -1,0 +1,4 @@
+project_id = "your-project-id"
+
+# Spot VM でコストを下げたい場合（実行時間の比較がぶれる可能性あり）
+# worker_spot = true

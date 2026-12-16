@@ -1,0 +1,73 @@
+# Ray クラスタの定義（KubeRay の RayCluster）。
+# IMAGE_URI は terraform output image の値＋タグに置き換えてから apply する。
+#
+# ワーカー数（workerGroupSpecs[0].replicas）を変えるだけで、
+#   1 → 1 ノード（7 CPU）でのチューニング
+#   4 → 4 ノード（28 CPU）に分散したチューニング
+# を切り替えられる。
+apiVersion: ray.io/v1
+kind: RayCluster
+metadata:
+  name: ray-tune
+  namespace: ray-tune
+spec:
+  rayVersion: "2.61.0"
+  # Ray 2.61 はトークン認証が既定で有効で、トークンがないとヘッドが起動しない。
+  # mode: token にすると、KubeRay がトークンを作って Secret に入れ、ヘッドとワーカーに配る
+  authOptions:
+    mode: token
+  headGroupSpec:
+    rayStartParams:
+      # ヘッドではトライアルを動かさない（比較のとき、CPU を持つのはワーカーだけにする）
+      num-cpus: "0"
+      dashboard-host: "0.0.0.0"
+    template:
+      spec:
+        serviceAccountName: ray-tune
+        nodeSelector:
+          ray-tune/pool: system
+        containers:
+          - name: ray-head
+            image: IMAGE_URI
+            ports:
+              - containerPort: 6379
+                name: gcs
+              - containerPort: 8265
+                name: dashboard
+              - containerPort: 10001
+                name: client
+            resources:
+              requests:
+                cpu: "2"
+                memory: 8Gi
+              limits:
+                cpu: "2"
+                memory: 8Gi
+  workerGroupSpecs:
+    - groupName: cpu-worker
+      replicas: 1
+      minReplicas: 0
+      maxReplicas: 4
+      rayStartParams: {}
+      template:
+        spec:
+          serviceAccountName: ray-tune
+          nodeSelector:
+            ray-tune/pool: worker
+          tolerations:
+            - key: ray-tune/worker
+              operator: Equal
+              value: "true"
+              effect: NoSchedule
+          containers:
+            - name: ray-worker
+              image: IMAGE_URI
+              # n2-standard-8（8 vCPU）1 台に 1 Pod。システム用の Pod の分を残して 7 CPU を使う。
+              # KubeRay は CPU の limits から Ray の CPU 数（= 同時に動かせるトライアル数）を決める
+              resources:
+                requests:
+                  cpu: "7"
+                  memory: 20Gi
+                limits:
+                  cpu: "7"
+                  memory: 20Gi

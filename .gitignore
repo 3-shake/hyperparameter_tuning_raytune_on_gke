@@ -1,0 +1,5 @@
+.DS_Store
+
+# compare.py の入力（GCS からダウンロードしたまとめ JSON）と出力（グラフ）
+results/*
+!results/.gitkeep

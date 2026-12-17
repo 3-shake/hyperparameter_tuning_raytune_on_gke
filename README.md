@@ -1,6 +1,6 @@
 # Ray Tune × GKE で並列ハイパーパラメータチューニング
 
-記事「Ray Tuneを使った「並列ハイパーパラメータチューニング」をやってみよう」で使ったコードです。
+記事「Ray Tune と GKE で「並列ハイパーパラメータチューニング」をやってみよう」で使ったコードです。
 
 LightGBM（Covertype データセット、CPU のみ）のハイパーパラメータを Ray Tune でチューニングし、
 次の 3 パターンで実行時間を比べます。すべて同じクラスタ・同じスクリプトで、ワーカーの数と同時実行数だけを変えます。
@@ -91,11 +91,12 @@ kubectl -n ray-tune get pods -o wide
 kubectl -n ray-tune port-forward svc/ray-tune-head-svc 8265:8265
 ```
 
-Ray 2.61 はトークン認証が既定で有効です。`ray job submit` を実行するターミナルで、KubeRay が作ったトークンを読み込みます。
+Ray 2.61 はトークン認証が既定で有効です。`ray job submit` を実行するターミナルで `tune` に移動し、KubeRay が作ったトークンを読み込みます。以降の `uv run ray job submit` も、このターミナル（`tune` ディレクトリ）で実行します。
 
 ```bash
+cd tune
 export RAY_AUTH_TOKEN=$(kubectl -n ray-tune get secret ray-tune -o jsonpath='{.data.auth_token}' | base64 -d)
-uv --directory tune run ray job list --address http://localhost:8265
+uv run ray job list --address http://localhost:8265
 ```
 
 - ターミナルを開き直したら、もう一度 `export` してください
@@ -105,7 +106,6 @@ uv --directory tune run ray job list --address http://localhost:8265
 ### 4. パターン A：逐次（ワーカー 1 台、同時に 1 トライアル）
 
 ```bash
-cd tune
 uv run ray job submit --address http://localhost:8265 -- \
   python /home/ray/app/tune_lgbm.py --pattern A-sequential --max-concurrent 1 \
   --storage-path "${RESULTS}/ray-results"
@@ -163,6 +163,7 @@ uv run --group plot python compare.py ../results/*.json --out-dir ../results
 ### 9. 後片付け
 
 ```bash
+cd ..   # tune/ からリポジトリのルートに戻る
 kubectl delete raycluster ray-tune -n ray-tune   # ワーカーノードは自動で 0 台に戻る
 terraform -chdir=terraform destroy
 ```
